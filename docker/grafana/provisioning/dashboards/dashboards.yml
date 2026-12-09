@@ -1,0 +1,11 @@
+# Onde estão os painéis versionados (JSON) que o Grafana carrega sozinho
+apiVersion: 1
+
+providers:
+  - name: faculdade
+    type: file
+    folder: Faculdade
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    options:
+      path: /etc/grafana/provisioning/dashboards

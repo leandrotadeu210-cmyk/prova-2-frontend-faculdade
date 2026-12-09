@@ -1,0 +1,10 @@
+# Fonte de dados criada na subida do Grafana (sem clicar em nada): o Prometheus, pela data-network
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus_host:9090
+    isDefault: true

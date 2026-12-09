@@ -1,0 +1,14 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
+/* Ajustes finos além do Bootstrap */
+
+.chat-messages {
+    height: 380px;
+    overflow-y: auto;
+}
+
+.picture-preview {
+    width: 180px;
+    height: 180px;
+    object-fit: cover;
+}
