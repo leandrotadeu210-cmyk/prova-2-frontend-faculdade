@@ -39,7 +39,7 @@ Variáveis do `.env` que **precisam ser preenchidas**: **nenhuma** (o `.env.exam
 | Grafana | http://localhost:3002 (usuário `admin`, senha `admin`) · painel **Faculdade · API, cache e jobs** |
 | Painel do RabbitMQ | http://localhost:15672 (usuário `faculdade`, senha `faculdade123`) |
 | Servidor MCP | http://localhost:3003/mcp |
-| Vite HMR (desenvolvimento) | http://localhost:5173/login.html |
+| Vite HMR (só desenvolvimento, perfil `dev`) | `docker compose --profile dev up -d` e depois http://localhost:5173/login.html |
 
 ## Usuário de teste
 
@@ -65,7 +65,8 @@ E-mail: `teste@exemplo.com` · Senha: `123456`
 | Item | Comando ou clique | Resultado esperado |
 | --- | --- | --- |
 | Containers no ar | `docker compose ps` | todos `running` (nenhum `restarting`); o `nodecommand-container` só aparece durante um `run` |
-| Redes (fronteira e dados) | `docker network inspect prova-2-frontend-faculdade_edge-network --format '{{range .Containers}}{{.Name}} {{end}}'` e o mesmo para `_data-network` | edge: nginx, nodevitehmr, nodeweb, nodewebsocket, nodemcp, grafana · data: nodeweb, nodewebsocket, nodemcp, grafana, os 2 workers, postgres, rabbitmq, elasticsearch, redis, prometheus |
+| Websocket sem estado no banco | `chat:join` e `chat:typing` não gravam nada no Postgres; a lista de quem está online é estado efêmero no Redis (`presence:room:<id>`, expira sozinha). Só o `SaveMessageJob` grava mensagens | |
+| Redes (fronteira e dados) | `docker network inspect prova-2-frontend-faculdade_edge-network --format '{{range .Containers}}{{.Name}} {{end}}'` e o mesmo para `_data-network` | edge: nginx, nodeweb, nodewebsocket, nodemcp, grafana · data: nodeweb, nodewebsocket, nodemcp, grafana, os 2 workers, postgres, rabbitmq, elasticsearch, redis, prometheus |
 | Banco escondido (host) | `nc -zv localhost 5432` · `nc -zv localhost 9200` · `nc -zv localhost 6379` | `Connection refused` nos três |
 | Nginx não alcança os dados | `docker compose exec nginx-container nc -zv -w 3 postgres_host 5432` | falha (`bad address 'postgres_host'`): o Nginx não está na data-network |
 | A ponte alcança | `docker compose exec nodeweb-container node -e "require('net').connect(5432,'postgres_host').on('connect',()=>{console.log('conectou');process.exit(0)})"` | `conectou` |
@@ -79,7 +80,7 @@ E-mail: `teste@exemplo.com` · Senha: `123456`
 | Cache Redis | `curl -s -o /dev/null -D - -b "auth_token=<token>" "http://localhost:8080/api/courses?page=1&limit=5"` duas vezes | `X-Cache: MISS` e depois `X-Cache: HIT`; depois de criar um curso volta a `MISS` |
 | MCP `tools/list` | ver abaixo | as 4 Tools |
 | MCP `tools/call` | ver abaixo | a lista de cursos em JSON |
-| Observabilidade | abrir o Grafana e navegar pela aplicação | gráficos de req/s por rota, taxa de erro 4xx/5xx, taxa de acerto do cache, latência p95 e jobs despachados |
+| Observabilidade | abrir o Grafana e navegar pela aplicação | gráficos de req/s por rota, taxa de erro 4xx/5xx, taxa de acerto do cache, latência p95 e jobs despachados (o Prometheus coleta o `nodeweb` e o `nodewebsocket`) |
 
 Para pegar um token para os `curl` (o login devolve o token; o navegador o guarda no cookie `auth_token`):
 

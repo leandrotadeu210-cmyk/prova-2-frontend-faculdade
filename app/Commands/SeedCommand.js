@@ -7,6 +7,8 @@ import AddressModel from '../Models/AddressModel.js'
 import CourseModel from '../Models/CourseModel.js'
 import UserCourseModel from '../Models/UserCourseModel.js'
 import MessageModel from '../Models/MessageModel.js'
+import CacheService from '../Services/CacheService.js'
+import { closeRedis } from '../../database/connections/redis.js'
 import { TEST_USER, USERS, COURSES, CITIES, MESSAGES, emailOf } from '../../database/seeds/data.js'
 
 /**
@@ -74,6 +76,11 @@ export default createCommand({
             await MessageModel.bulkCreate(messages, { transaction })
             console.log(`✓ ${messages.length} mensagens criadas`)
         })
+
+        // As listagens em cache mostravam os dados antigos: apaga as chaves
+        await CacheService.invalidate('users')
+        await CacheService.invalidate('courses')
+        await closeRedis()
 
         console.log('Seed concluído. Usuário de teste: teste@exemplo.com / 123456')
         console.log('Agora rode o reindex para popular o Elasticsearch.')

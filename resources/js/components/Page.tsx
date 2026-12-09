@@ -11,7 +11,20 @@ type PageProps = {
 
 /** Moldura de toda view protegida: confere o login, mostra o menu e só então a tela */
 export function Page({ title, active, children }: PageProps) {
-    const { me, isLoading, refetch } = useAuth()
+    const { me, error, isLoading, refetch } = useAuth()
+
+    const handleRetry = () => refetch()
+
+    if (error && !me) {
+        return (
+            <div className="container py-5">
+                <div className="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
+                    <span>{error}</span>
+                    <button type="button" className="btn btn-outline-danger btn-sm" onClick={handleRetry}>Tentar de novo</button>
+                </div>
+            </div>
+        )
+    }
 
     if (isLoading || !me) {
         return (

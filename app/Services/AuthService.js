@@ -28,6 +28,15 @@ const verify = (token) => {
     }
 }
 
+/** Cookie malformado não derruba a requisição: fica o valor cru (e o token inválido vira 401) */
+const safeDecode = (value) => {
+    try {
+        return decodeURIComponent(value)
+    } catch {
+        return value
+    }
+}
+
 /** Lê um cabeçalho Cookie cru ("a=1; auth_token=xyz") e devolve um objeto */
 const parseCookies = (header = '') => header
     .split(';')
@@ -36,9 +45,9 @@ const parseCookies = (header = '') => header
     .reduce((cookies, part) => {
         const index = part.indexOf('=')
         const name = part.slice(0, index).trim()
-        const value = decodeURIComponent(part.slice(index + 1).trim())
+        const raw = part.slice(index + 1).trim()
 
-        return { ...cookies, [name]: value }
+        return { ...cookies, [name]: safeDecode(raw) }
     }, {})
 
 export default { sign, verify, parseCookies, expiresIn }

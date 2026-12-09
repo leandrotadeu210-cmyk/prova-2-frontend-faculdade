@@ -54,8 +54,10 @@ services:
     network_mode: none
 
   # VITE (HMR): servidor de desenvolvimento com recarga na hora; /api e /socket.io vão para o Nginx
+  # Perfil "dev": o "docker compose up" normal não sobe; para desenvolver: docker compose --profile dev up -d
   nodevitehmr-container:
     <<: *node
+    profiles: ["dev"]
     command: ["npx", "vite", "--host", "0.0.0.0", "--port", "5173"]
     environment:
       VITE_PROXY_TARGET: http://nginx-container:80

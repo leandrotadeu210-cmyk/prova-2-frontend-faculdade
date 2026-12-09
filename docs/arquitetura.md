@@ -16,7 +16,7 @@ flowchart LR
 
     subgraph edge["edge-network (fronteira)"]
         nginx["nginx-container<br/>:8080 → 80"]
-        hmr["nodevitehmr-container<br/>vite (HMR) :5173"]
+        hmr["nodevitehmr-container<br/>vite (HMR) :5173<br/>só no perfil dev"]
     end
 
     subgraph ponte["edge + data (ponte)"]
@@ -69,6 +69,7 @@ flowchart LR
     cmd --> pg
     cmd -->|"reindex: SyncElasticJob"| rabbit
     prom -->|"GET /metrics (pull)"| web
+    prom -->|"GET /metrics (pull)"| ws
     grafana --> prom
 ```
 
@@ -120,6 +121,6 @@ O Event **não grava nada** e **não entrega nada na tela**: só publica no exch
 | MCP | 3003 | o harness da IA conecta em `/mcp` |
 | Grafana | 3002 | o painel de observabilidade |
 | RabbitMQ (só o painel) | 15672 | ver as filas `save-message` e `sync-elastic` e o exchange `notifications` (a porta AMQP 5672 **não** é publicada) |
-| Vite HMR | 5173 | só desenvolvimento: recarga na hora ao editar `resources/` (repassa `/api` e `/socket.io` ao Nginx) |
+| Vite HMR | 5173 | **só no perfil `dev`** (`docker compose --profile dev up -d`): recarga na hora ao editar `resources/`. O `docker compose up` normal **não** sobe este container |
 
 Postgres, Elasticsearch, Redis e Prometheus **não** têm `ports:`.

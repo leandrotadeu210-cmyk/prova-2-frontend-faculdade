@@ -21,17 +21,9 @@ export function createJob({ name, queue, handle }) {
     }
 
     const dispatch = async (payload = {}) => {
-        // Só fecha a conexão que o próprio dispatch abriu (no websocket ela já está aberta e é compartilhada)
-        const wasConnected = rabbit.isConnected()
-
-        try {
-            await rabbit.publish(queue, { job: name, payload })
-            jobsDispatched.inc({ job: name, queue })
-        } finally {
-            if (!wasConnected) {
-                await rabbit.close()
-            }
-        }
+        // A conexão é uma por processo e fica aberta (a API, o websocket e o reindex reaproveitam a mesma)
+        await rabbit.publish(queue, { job: name, payload })
+        jobsDispatched.inc({ job: name, queue })
     }
 
     return { name, queue, handle, dispatch }

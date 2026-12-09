@@ -17,17 +17,27 @@ const options = {
 const MAX_ATTEMPTS = 15
 const RETRY_SECONDS = 4
 
-const state = { connection: null, channel: null }
+const state = { connection: null, connecting: null, channel: null }
 
+/**
+ * Uma conexão por processo: quem chegar enquanto ela abre espera a MESMA promessa
+ * (duas requisições ao mesmo tempo nunca abrem nem fecham conexões uma da outra).
+ */
 const connect = async () => {
-    if (state.connection) {
-        return state.connection
-    }
+    state.connecting = state.connecting ?? openConnection().catch((error) => {
+        state.connecting = null
+        throw error
+    })
 
+    state.connection = await state.connecting
+
+    return state.connection
+}
+
+const openConnection = async () => {
     for (const attempt of Array.from({ length: MAX_ATTEMPTS }, (_, index) => index + 1)) {
         try {
-            state.connection = await amqpConnect(options)
-            return state.connection
+            return await amqpConnect(options)
         } catch (error) {
             if (attempt === MAX_ATTEMPTS) {
                 throw error
@@ -38,21 +48,19 @@ const connect = async () => {
         }
     }
 
-    return state.connection
+    throw new Error('RabbitMQ indisponível')
 }
 
 const getChannel = async () => {
-    if (state.channel) {
-        return state.channel
-    }
-
-    const connection = await connect()
-    state.channel = await connection.createChannel()
+    state.channel = state.channel ?? connect().then((connection) => connection.createChannel()).catch((error) => {
+        state.channel = null
+        throw error
+    })
 
     return state.channel
 }
 
-const isConnected = () => state.connection !== null
+const isConnected = () => state.connecting !== null
 
 /** Producer de Job: entrega a mensagem na fila nomeada (durável) */
 const publish = async (queue, message) => {
@@ -105,14 +113,19 @@ const subscribe = async (exchange, onNotification) => {
 }
 
 const close = async () => {
-    if (state.channel) {
-        await state.channel.close()
-        state.channel = null
+    const channelPromise = state.channel
+    const connectionPromise = state.connecting
+
+    state.channel = null
+    state.connecting = null
+    state.connection = null
+
+    if (channelPromise) {
+        await (await channelPromise).close()
     }
 
-    if (state.connection) {
-        await state.connection.close()
-        state.connection = null
+    if (connectionPromise) {
+        await (await connectionPromise).close()
     }
 }
 

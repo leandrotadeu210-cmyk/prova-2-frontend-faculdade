@@ -8,6 +8,7 @@ import loadEvents from './utils/loadEvents.js'
 import rabbit from './database/connections/rabbit.js'
 import AuthService from './app/Services/AuthService.js'
 import PresenceService from './app/Services/PresenceService.js'
+import { register } from './utils/metrics.js'
 
 /**
  * Entrypoint websocket (Socket.IO). Unidade de execução: Event (app/Events/Chat).
@@ -24,7 +25,19 @@ const { exchange, port } = program.opts()
 const folder = path.join(path.dirname(fileURLToPath(import.meta.url)), 'app', 'Events')
 const events = await loadEvents(folder)
 
-const httpServer = createServer()
+/**
+ * O mesmo servidor HTTP do Socket.IO responde GET /metrics para o Prometheus (pela data-network):
+ * é aqui que aparecem os SaveMessageJob despachados pelo chat:message. O Nginx só repassa /socket.io/.
+ */
+const httpServer = createServer(async (request, response) => {
+    if (request.url !== '/metrics' || request.headers['x-forwarded-for']) {
+        response.writeHead(404).end()
+        return
+    }
+
+    response.writeHead(200, { 'Content-Type': register.contentType })
+    response.end(await register.metrics())
+})
 const io = new Server(httpServer, { serveClient: false })
 
 await rabbit.connect()
